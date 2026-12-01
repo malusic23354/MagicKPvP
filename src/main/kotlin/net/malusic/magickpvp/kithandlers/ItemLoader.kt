@@ -29,7 +29,7 @@ enum class AbilityShape { CIRCULAR, BOX, SPHERE }
 enum class MessageReceiver { TARGET, INFLICTOR }
 
 data class ParticleSpec(val particle: Particle, val amount: Int, val speed: Double)
-data class EffectSpec(val type: PotionEffectType?, val amplifier: Int, val fire: Boolean = false)
+data class EffectSpec(val type: PotionEffectType?, val amplifier: Int, val fire: Boolean = false, val fireTicks: Int = 0)
 data class ActivationMessage(val receiver: MessageReceiver, val message: String)
 
 data class AttributeSpec(
@@ -298,6 +298,14 @@ class ItemLoader(private val plugin: PluginManager) {
         return stack
     }
 
+    fun plainIcon(custom: CustomItem, material: Material?): ItemStack {
+        val stack = if (material == null) baseStack(custom) else ItemStack(material)
+        val meta = stack.itemMeta
+        meta.displayName(plugin.messages.parse(custom.name))
+        stack.itemMeta = meta
+        return stack
+    }
+
     private fun parseRequirement(section: ConfigurationSection): KitRequirement? {
         val requirement = section.getConfigurationSection("requirement") ?: return null
         val xp = requirement.getLong("xp", 0L).coerceAtLeast(0L)
@@ -480,7 +488,8 @@ class ItemLoader(private val plugin: PluginManager) {
             val effectName = parts[0].trim()
 
             if (effectName.equals("fire", ignoreCase = true)) {
-                effects += EffectSpec(type = null, amplifier = 0, fire = true)
+                val seconds = parts.getOrNull(1)?.trim()?.toDoubleOrNull()?.takeIf { it > 0.0 } ?: 5.0
+                effects += EffectSpec(type = null, amplifier = 0, fire = true, fireTicks = (seconds * 20).toInt())
                 continue
             }
 

@@ -93,7 +93,7 @@ class AbilityActions(private val plugin: PluginManager) {
 
     fun applyEffect(target: Player, effect: EffectSpec, durationTicks: Int) {
         if (effect.fire) {
-            target.fireTicks = maxOf(target.fireTicks, FIRE_TICKS)
+            target.fireTicks = maxOf(target.fireTicks, effect.fireTicks)
             return
         }
         val type = effect.type ?: return

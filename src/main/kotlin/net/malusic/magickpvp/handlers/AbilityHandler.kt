@@ -113,6 +113,17 @@ class AbilityHandler(private val plugin: PluginManager) : Listener {
     private fun holdingRanged(player: Player): Boolean =
         isRangedWeapon(player.inventory.itemInMainHand.type) || isRangedWeapon(player.inventory.itemInOffHand.type)
 
+    private fun hasAbilities(stack: ItemStack?): Boolean {
+        val id = plugin.itemLoader.itemId(stack) ?: return false
+        return plugin.itemLoader.piece(id)?.abilities?.isNotEmpty() == true
+    }
+
+    private fun activeHand(player: Player): EquipmentSlot? = when {
+        hasAbilities(player.inventory.itemInMainHand) -> EquipmentSlot.HAND
+        hasAbilities(player.inventory.itemInOffHand) -> EquipmentSlot.OFF_HAND
+        else -> null
+    }
+
     private fun notify(player: Player, reason: String, messageKey: String) {
         if (holdingRanged(player)) return
         val key = player.uniqueId to reason
@@ -181,11 +192,12 @@ class AbilityHandler(private val plugin: PluginManager) : Listener {
 
     @EventHandler
     fun onItemClick(event: PlayerInteractEvent) {
-        if (event.hand != EquipmentSlot.HAND) return
         if (event.action != Action.RIGHT_CLICK_AIR && event.action != Action.RIGHT_CLICK_BLOCK) return
 
         val player = event.player
-        val itemId = plugin.itemLoader.itemId(event.item) ?: return
+        val hand = activeHand(player) ?: return
+        if (event.hand != hand) return
+        val itemId = plugin.itemLoader.itemId(player.inventory.getItem(hand)) ?: return
         val custom = plugin.itemLoader.piece(itemId) ?: return
         if (isRangedWeapon(custom.material)) return
         if (custom.abilities.isEmpty()) return
@@ -239,7 +251,8 @@ class AbilityHandler(private val plugin: PluginManager) : Listener {
 
     private fun showHeld(player: Player, display: CooldownDisplaySettings) {
         val uuid = player.uniqueId
-        val itemId = plugin.itemLoader.itemId(player.inventory.itemInMainHand)
+        val hand = activeHand(player)
+        val itemId = hand?.let { plugin.itemLoader.itemId(player.inventory.getItem(it)) }
         val custom = plugin.itemLoader.piece(itemId)
         if (itemId == null || custom == null) {
             cooling.remove(uuid)
@@ -416,13 +429,15 @@ class AbilityHandler(private val plugin: PluginManager) : Listener {
 
         val target = event.rightClicked as? Player ?: return
         val player = event.player
+        val hand = activeHand(player) ?: return
+        if (event.hand != hand) return
 
         val key = player.uniqueId to target.uniqueId
         val now = System.currentTimeMillis()
         if ((entityClicks[key] ?: 0L) > now) return
         entityClicks[key] = now + SIBLING_WINDOW_MILLIS
 
-        val itemId = plugin.itemLoader.itemId(player.inventory.itemInMainHand) ?: return
+        val itemId = plugin.itemLoader.itemId(player.inventory.getItem(hand)) ?: return
         val custom = plugin.itemLoader.piece(itemId) ?: return
         if (isRangedWeapon(custom.material)) return
 

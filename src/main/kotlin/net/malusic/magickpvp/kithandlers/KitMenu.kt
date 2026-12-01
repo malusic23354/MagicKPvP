@@ -247,11 +247,7 @@ class KitMenu(private val plugin: PluginManager) : Listener {
         val config = plugin.configuration
         val owned = plugin.kits.owns(player, custom.id)
 
-        val stack = if (owned) {
-            plugin.itemLoader.build(piece, tagged = false)
-        } else {
-            plugin.itemLoader.icon(piece, config.materialNotOwned)
-        }
+        val stack = plugin.itemLoader.plainIcon(piece, if (owned) null else config.materialNotOwned)
 
         val meta = stack.itemMeta
         val lore = (meta.lore() ?: emptyList()).toMutableList()

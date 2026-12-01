@@ -48,12 +48,7 @@ class RadiusAbility(
             val state = iterator.next().value
             val holder = plugin.server.getPlayer(state.key.playerId)
 
-            val stillHolding = holder != null &&
-                holder.isOnline &&
-                !holder.isDead &&
-                plugin.itemLoader.itemId(holder.inventory.itemInMainHand) == state.key.itemId
-
-            if (holder == null || !stillHolding || !plugin.combat.abilitiesAllowed(holder)) {
+            if (holder == null || !holder.isOnline || holder.isDead || !plugin.combat.abilitiesAllowed(holder)) {
                 iterator.remove()
                 continue
             }
