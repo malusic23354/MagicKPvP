@@ -1,5 +1,6 @@
 package net.malusic.magickpvp
 
+import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.entity.Player
@@ -97,7 +98,7 @@ class KitMenu(private val plugin: PluginManager) : Listener {
         override lateinit var backing: Inventory
     }
 
-    private class Placement(val kitId: String, val lore: List<String>, val displayItem: String? = null)
+    private class Placement(val kitId: String, val lore: List<String>, val displayItem: String? = null, val name: String? = null)
 
     private var pages: List<Map<Int, Placement>> = listOf(emptyMap())
 
@@ -125,7 +126,7 @@ class KitMenu(private val plugin: PluginManager) : Listener {
             if (slot != null) {
                 val target = page(entry.page)
                 if (slot !in target) {
-                    target[slot] = Placement(custom.id, entry.lore, entry.displayItem)
+                    target[slot] = Placement(custom.id, entry.lore, entry.displayItem, entry.name)
                     placed += custom.id
                     continue
                 }
@@ -148,7 +149,7 @@ class KitMenu(private val plugin: PluginManager) : Listener {
                 val current = page(pageNumber)
                 while (cursor < autoSlots.size && autoSlots[cursor] in current) cursor++
                 if (cursor < autoSlots.size) {
-                    current[autoSlots[cursor]] = Placement(kitId, lore, queueDisplayItem(kitId))
+                    current[autoSlots[cursor]] = Placement(kitId, lore, queueDisplayItem(kitId), queueName(kitId))
                     cursor++
                     break
                 }
@@ -161,6 +162,8 @@ class KitMenu(private val plugin: PluginManager) : Listener {
     }
 
     private fun queueDisplayItem(id: String): String? = plugin.configuration.kits.firstOrNull { it.id.equals(id, true) }?.displayItem
+
+    private fun queueName(id: String): String? = plugin.configuration.kits.firstOrNull { it.id.equals(id, true) }?.name
 
     fun open(player: Player, page: Int = 1) {
         val config = plugin.configuration
@@ -250,6 +253,9 @@ class KitMenu(private val plugin: PluginManager) : Listener {
         val stack = plugin.itemLoader.plainIcon(piece, if (owned) null else config.materialNotOwned)
 
         val meta = stack.itemMeta
+        placement.name?.let {
+            meta.displayName(plugin.messages.parse(it).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE))
+        }
         val lore = (meta.lore() ?: emptyList()).toMutableList()
         placement.lore.forEach { lore += plugin.messages.parse(it) }
 

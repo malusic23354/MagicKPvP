@@ -9,7 +9,8 @@ data class KitEntry(
     val slot: Int?,
     val page: Int,
     val lore: List<String>,
-    val displayItem: String?
+    val displayItem: String?,
+    val name: String?
 )
 
 enum class StorageType { SQLITE, MYSQL }
@@ -236,7 +237,8 @@ class ConfigurationLoader(private val plugin: PluginManager) {
             val page = ((map["page"] as? Number)?.toInt() ?: 1).coerceIn(1, MAX_PAGES)
             val lore = (map["lore"] as? List<*>)?.map { it.toString() } ?: emptyList()
             val displayItem = map["displayitem"]?.toString()
-            parsed += KitEntry(id, slot, page, lore, displayItem)
+            val name = map["name"]?.toString()
+            parsed += KitEntry(id, slot, page, lore, displayItem, name)
         }
         kits = parsed
 

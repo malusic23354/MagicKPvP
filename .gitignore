@@ -4,6 +4,7 @@ run/
 .kotlin/
 .idea/
 out/
+wiki/
 CHANGELOG.md
 dev.gradle.kts
 wiki.tar.gz
