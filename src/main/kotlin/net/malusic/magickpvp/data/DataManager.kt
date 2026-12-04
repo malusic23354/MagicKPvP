@@ -75,6 +75,7 @@ class DataManager(private val plugin: PluginManager) : Listener {
         plugin.experience.cache(uuid, data.xp)
         plugin.stats.cache(uuid, data.stats)
         plugin.advancements.cache(uuid, data.advancements)
+        plugin.talismans.cache(uuid, data.talismans)
     }
 
     @EventHandler
@@ -97,6 +98,7 @@ class DataManager(private val plugin: PluginManager) : Listener {
         plugin.experience.uncache(uuid)
         plugin.stats.uncache(uuid)
         plugin.advancements.uncache(uuid)
+        plugin.talismans.uncache(uuid)
     }
 
     private fun importLegacyYaml(target: SqlPlayerStorage) {

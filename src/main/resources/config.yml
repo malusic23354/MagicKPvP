@@ -51,7 +51,9 @@ combat-log-punishment:
 spawn:
   coordinates: 0, 100, 0
   pitch: 0, 0
-  delay-seconds: 3
+  # Seconds to wait before teleporting. 0 teleports instantly.
+  # The old 'delay-seconds' key is still read if this one is missing.
+  duration-seconds: 3
   cancel-on-move: true
   teleport-on-join: true
   respawn-at-spawn: true
@@ -115,6 +117,33 @@ stats:
     advancements:
       material: KNOWLEDGE_BOOK
       #nexo: ""
+
+daily-stats:
+  enabled: true
+  # How often (in seconds) the plugin checks whether the day has changed.
+  reset-check-seconds: 60
+  # Daily score = kills * kills + xp * xp + best-streak * streak
+  score:
+    kills: 10
+    xp: 1
+    streak: 5
+  # Commands run for the top three players when they are online after a daily reset.
+  # Placeholders: {player}, {position}, {kills}, {xp}, {streak}, {score}, {date}
+  rewards:
+    1:
+      commands: []
+      broadcast: ""
+    2:
+      commands: []
+      broadcast: ""
+    3:
+      commands: []
+      broadcast: ""
+
+monthly-stats:
+  enabled: true
+  # How often (in seconds) the plugin checks whether the month has changed.
+  reset-check-seconds: 60
 
 non-kit-item-prevention:
   enabled: false
@@ -259,3 +288,63 @@ menu:
         - "<red>Ward Core<gray>: sphere that marks enemies."
         - "<red>Plate<gray>: passive resistance and absorption."
         - "<dark_gray>Right click to preview."
+
+talismans:
+  enabled: true
+  # Inventory slot for the talisman given when a kit is selected. -1 picks a free slot.
+  slot: -1
+  # Prevent activating talismans inside the spawn region.
+  block-in-spawn: true
+  # Fallback spawn radius used when WorldGuard is not installed.
+  spawn-radius: 16
+  upgrade-gui:
+    title: "<dark_gray>{talisman} Upgrades"
+    size: 27
+    filler: BLACK_STAINED_GLASS_PANE
+    effect:
+      slot: 10
+      material: EXPERIENCE_BOTTLE
+      #nexo: ""
+      name: "<green>Effect Level"
+      lore:
+        - "<gray>Level: <white>{level}<gray>/<white>{max_level}"
+        - "<gray>Effect: <white>{effect}"
+        - "<gray>Cost: <gold>{cost}"
+        - "{status}"
+    cooldown:
+      slot: 12
+      material: CLOCK
+      #nexo: ""
+      name: "<aqua>Cooldown"
+      lore:
+        - "<gray>Current: <white>{cooldown}"
+        - "<gray>Next: <white>{next_cooldown}"
+        - "<gray>Cost: <gold>{cost}"
+        - "{status}"
+    duration:
+      slot: 14
+      material: SUGAR
+      #nexo: ""
+      name: "<gold>Duration"
+      lore:
+        - "<gray>Current: <white>{duration}"
+        - "<gray>Next: <white>{next_duration}"
+        - "<gray>Cost: <gold>{cost}"
+        - "{status}"
+    info:
+      slot: 13
+      material: PAPER
+      #nexo: ""
+      name: "<red>{talisman}"
+      lore:
+        - "<gray>Effect: <white>{effect}"
+        - "<gray>Level: <white>{level}<gray>/<white>{max_level}"
+        - "<gray>Cooldown: <white>{cooldown}"
+        - "<gray>Duration: <white>{duration}"
+        - "{status}"
+    close:
+      slot: 22
+      material: BARRIER
+      #nexo: ""
+      name: "<red>Close"
+      lore: []

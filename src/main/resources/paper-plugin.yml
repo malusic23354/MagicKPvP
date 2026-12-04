@@ -64,6 +64,9 @@ permissions:
   magickpvp.advancements:
     description: Allows opening the advancements menu.
     default: true
+  magickpvp.talisman:
+    description: Allows using and upgrading talismans.
+    default: true
   magickpvp.spawn:
     description: Allows teleporting to spawn.
     default: true
@@ -101,6 +104,7 @@ permissions:
       magickpvp.top: true
       magickpvp.kitusage: true
       magickpvp.advancements: true
+      magickpvp.talisman: true
       magickpvp.spawn: true
       magickpvp.setspawn: true
       magickpvp.arena: true

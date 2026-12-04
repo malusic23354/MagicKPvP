@@ -1,0 +1,49 @@
+# Talismans are given to a player whenever they select a kit.
+#
+# Each top-level key is a talisman id. A talisman has exactly one potion effect.
+# Set `kit` or `kits` to only give it to specific kits; leave both out to give it
+# for every kit.
+#
+# The talisman starts locked. `unlock-cost` is paid the first time the player
+# upgrades its effect. If `unlock-cost` is missing, `effect-upgrade-cost` is used.
+# Set `unlock-cost: 0` to make the talisman free to unlock.
+#
+# `cooldown-cost` and `duration-cost` entries are purchased in order. Their
+# `cooldown`/`duration` values are added together, so `-10s` then `-20s` lowers
+# the cooldown by 30 seconds in total. Durations accept `s`, `m`, `h` and `t`.
+SpeedTalis:
+  name: "<red>Speed Talisman"
+  material: PAPER
+  # Optional Nexo item id. When Nexo is installed this replaces the material;
+  # the material is used as a fallback if the id cannot be built.
+  #nexo: talisman-item
+  # Optional kit binding.
+  #kit: pyromancer
+  #kits:
+  #  - pyromancer
+  #  - stormcaller
+  glow: true
+  lore:
+    - "<gold>Talisman info is shown below:"
+  effect:
+    speed:
+      max-lvl: 2
+      base-lvl: 1
+      effect-upgrade-cost: 2000
+      #unlock-cost: 2000
+      initial-cooldown: 60s
+      initial-duration: 7s
+      cooldown-cost:
+        lvl-1:
+          cost: 300
+          cooldown: -10s
+        lvl-2:
+          cost: 500
+          cooldown: -20s
+      duration-cost:
+        lvl-1:
+          cost: 300
+          duration: +2s
+        lvl-2:
+          cost: 500
+          duration: +2s

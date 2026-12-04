@@ -28,6 +28,7 @@ class MagickPvpCommand(private val plugin: PluginManager) {
         .then(reloadNode())
         .then(infoNode())
         .then(advancementsNode())
+        .then(talismanNode())
         .then(spawnNode())
         .then(setSpawnNode())
         .then(kitNode("select", { plugin.kits.ownedKits(it) }) { player, kit -> plugin.kits.select(player, kit) })
@@ -121,6 +122,49 @@ class MagickPvpCommand(private val plugin: PluginManager) {
             }
             1
         }
+
+    private fun talismanNode() = Commands.literal("talisman")
+        .requires { it.sender.hasPermission("magickpvp.talisman") }
+        .executes { ctx ->
+            plugin.messages.send(ctx.source.sender, "talisman-usage")
+            1
+        }
+        .then(
+            Commands.literal("upgrade")
+                .executes { ctx ->
+                    handleTalismanUpgrade(ctx.source.sender, null)
+                    1
+                }
+                .then(
+                    Commands.argument(TALISMAN, StringArgumentType.word())
+                        .suggests { _, builder -> suggestFrom(builder, plugin.talismans.ids) }
+                        .executes { ctx ->
+                            handleTalismanUpgrade(
+                                ctx.source.sender,
+                                StringArgumentType.getString(ctx, TALISMAN)
+                            )
+                            1
+                        }
+                )
+        )
+
+    private fun handleTalismanUpgrade(sender: CommandSender, id: String?) {
+        val player = sender as? Player ?: run { playerOnly(sender); return }
+        if (!plugin.configuration.talismans.enabled) {
+            plugin.messages.send(player, "talisman-disabled")
+            return
+        }
+        val definition = if (id == null) {
+            plugin.talismans.forPlayer(player)
+        } else {
+            plugin.talismans.get(id)
+        }
+        if (definition == null) {
+            plugin.messages.send(player, "talisman-not-found")
+            return
+        }
+        plugin.talismanMenu.open(player, definition.id)
+    }
 
     private fun spawnNode() = Commands.literal("spawn")
         .requires { it.sender.hasPermission("magickpvp.spawn") }
@@ -332,6 +376,7 @@ class MagickPvpCommand(private val plugin: PluginManager) {
         plugin.data.write { it.reset() }
         plugin.kitUsage.load()
         plugin.server.onlinePlayers.forEach { plugin.data.preload(it.uniqueId) }
+        plugin.periodicStats.reload()
         plugin.messages.send(sender, "reset-done")
     }
 
@@ -537,6 +582,7 @@ class MagickPvpCommand(private val plugin: PluginManager) {
             Triple("reload", "magickpvp.reload", "Reload all configs"),
             Triple("info", "magickpvp.info", "Show plugin information"),
             Triple("advancements", "magickpvp.advancements", "Open the advancements menu"),
+            Triple("talisman", "magickpvp.talisman", "Open the talisman upgrade menu"),
             Triple("spawn", "magickpvp.spawn", "Teleport to spawn"),
             Triple("setspawn", "magickpvp.setspawn", "Set the spawn point"),
             Triple("select", "magickpvp.select", "Select an owned kit"),
@@ -556,6 +602,7 @@ class MagickPvpCommand(private val plugin: PluginManager) {
         const val STAT = "stat"
         const val PAGE = "page"
         const val SPOT = "spot"
+        const val TALISMAN = "talisman"
         val WHITESPACE = Regex("\\s+")
     }
 }

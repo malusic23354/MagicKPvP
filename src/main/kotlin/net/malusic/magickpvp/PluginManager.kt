@@ -11,9 +11,15 @@ class PluginManager : JavaPlugin() {
         private set
     lateinit var itemLoader: ItemLoader
         private set
+    lateinit var talismans: TalismanManager
+        private set
+    lateinit var talismanMenu: TalismanMenu
+        private set
     lateinit var economy: EconomyManager
         private set
     lateinit var data: DataManager
+        private set
+    lateinit var periodicStats: PeriodicStatsManager
         private set
     lateinit var kits: KitManager
         private set
@@ -73,8 +79,11 @@ class PluginManager : JavaPlugin() {
         messages = MessageManager(this)
         configuration = ConfigurationLoader(this)
         itemLoader = ItemLoader(this)
+        talismans = TalismanManager(this)
+        talismanMenu = TalismanMenu(this)
         economy = EconomyManager(this)
         data = DataManager(this)
+        periodicStats = PeriodicStatsManager(this)
         kitUsage = KitUsage(this)
         kits = KitManager(this)
         experience = ExperienceManager(this)
@@ -129,11 +138,13 @@ class PluginManager : JavaPlugin() {
         }
         syncAllRanks()
         stats.start()
+        periodicStats.start()
 
         val listeners = listOf(
             data, spawn, abilities, kits, kitMenu, menuItem, experience, stats,
             statsMenu, advancements, advancementMenu, rewards, combat, protection,
-            nonKitItems, combatLog, arenaMenu, sellConfirm
+            nonKitItems, combatLog, arenaMenu, sellConfirm, periodicStats,
+            talismans, talismanMenu
         )
         for (listener in listeners) {
             server.pluginManager.registerEvents(listener, this)
@@ -177,6 +188,7 @@ class PluginManager : JavaPlugin() {
     override fun onDisable() {
         if (::abilities.isInitialized) abilities.stop()
         if (::stats.isInitialized) stats.stop()
+        if (::periodicStats.isInitialized) periodicStats.stop()
         if (::data.isInitialized) data.close()
         componentLogger.info("Ah shi- i lost power.")
     }
@@ -186,6 +198,7 @@ class PluginManager : JavaPlugin() {
         configuration.load()
         spawn.load()
         arena.load()
+        talismans.load()
         itemLoader.load()
         advancementLoader.load()
         kitMenu.rebuild()
@@ -199,6 +212,7 @@ class PluginManager : JavaPlugin() {
         if (data.isOpen) {
             syncAllRanks()
             stats.start()
+            periodicStats.reload()
         }
 
         for (kit in configuration.kits) {

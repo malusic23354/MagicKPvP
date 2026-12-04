@@ -23,7 +23,8 @@ class ItemProtection(private val plugin: PluginManager) : Listener {
     private fun active(player: Player): Boolean =
         plugin.configuration.protectKitItems && !player.hasPermission("magickpvp.bypass")
 
-    private fun isKitItem(stack: ItemStack?): Boolean = plugin.itemLoader.itemId(stack) != null
+    private fun isKitItem(stack: ItemStack?): Boolean =
+        plugin.itemLoader.itemId(stack) != null || plugin.talismans.isTalisman(stack)
 
     private fun isExternal(top: Inventory): Boolean =
         top.type != InventoryType.CRAFTING && top.type != InventoryType.PLAYER && top.type != InventoryType.CREATIVE
@@ -99,6 +100,7 @@ class NonKitItemPrevention(private val plugin: PluginManager) : Listener {
     private fun isForeign(stack: ItemStack?, allowed: Set<Material>): Boolean {
         if (stack == null || stack.type.isAir) return false
         if (plugin.itemLoader.itemId(stack) != null || plugin.menuItem.isMenuItem(stack)) return false
+        if (plugin.talismans.isTalisman(stack)) return false
         return stack.type !in allowed
     }
 

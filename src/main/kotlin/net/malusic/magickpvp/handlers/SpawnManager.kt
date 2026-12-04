@@ -29,9 +29,12 @@ class SpawnManager(private val plugin: PluginManager) : Listener {
     private val countdown = SpawnCountdown(plugin)
 
     fun load() {
-        val cfg = YamlConfiguration.loadConfiguration(File(plugin.dataFolder, "config.yml"))
+        val file = File(plugin.dataFolder, "config.yml")
+        val cfg = YamlConfiguration.loadConfiguration(file)
         defined = false
-        delaySeconds = cfg.getInt("spawn.delay-seconds", 3).coerceIn(0, 60)
+        delaySeconds = cfg.getInt("spawn.duration-seconds", cfg.getInt("spawn.delay-seconds", 3))
+            .coerceIn(0, 60)
+        ensureDurationKey(file, delaySeconds)
         cancelOnMove = cfg.getBoolean("spawn.cancel-on-move", true)
         teleportOnJoin = cfg.getBoolean("spawn.teleport-on-join", false)
         respawnAtSpawn = cfg.getBoolean("spawn.respawn-at-spawn", false)
@@ -52,6 +55,25 @@ class SpawnManager(private val plugin: PluginManager) : Listener {
         yaw = rotation[0].toFloat()
         pitch = rotation[1].toFloat()
         defined = true
+    }
+
+    private fun ensureDurationKey(file: File, seconds: Int) {
+        if (!file.exists()) return
+        val text = file.readText()
+        if (Regex("(?m)^[ \\t]*(duration-seconds|delay-seconds):").containsMatchIn(text)) return
+        if (!Regex("(?m)^spawn:[ \\t]*\\r?$").containsMatchIn(text)) return
+
+        val newline = if (text.contains("\r\n")) "\r\n" else "\n"
+        val updated = text.replaceFirst(
+            Regex("(?m)^(spawn:)[ \\t]*\\r?$"),
+            "$1$newline  duration-seconds: $seconds"
+        )
+        if (updated == text) return
+        try {
+            file.writeText(updated)
+        } catch (failure: IOException) {
+            plugin.componentLogger.warn("Could not add spawn.duration-seconds to config.yml: ${failure.message}")
+        }
     }
 
     fun set(location: Location) {
@@ -76,6 +98,14 @@ class SpawnManager(private val plugin: PluginManager) : Listener {
     }
 
     fun describe(): String = "${formatCoordinate(x)}, ${formatCoordinate(y)}, ${formatCoordinate(z)}"
+
+    val isDefined: Boolean get() = defined
+
+    fun isNear(player: Player, radius: Double): Boolean {
+        val target = location(player) ?: return false
+        if (target.world != player.world) return false
+        return player.location.distanceSquared(target) <= radius * radius
+    }
 
     fun teleport(player: Player): Boolean {
         val target = location(player)

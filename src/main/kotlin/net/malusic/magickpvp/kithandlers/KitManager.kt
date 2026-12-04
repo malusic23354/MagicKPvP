@@ -109,6 +109,7 @@ class KitManager(private val plugin: PluginManager) : Listener {
             }
         }
         activeKit[player.uniqueId] = kit.id
+        plugin.talismans.give(player, kit.id)
 
         plugin.messages.send(player, "selected", "kit" to plugin.messages.plain(kit.name))
         return KitResult.SUCCESS

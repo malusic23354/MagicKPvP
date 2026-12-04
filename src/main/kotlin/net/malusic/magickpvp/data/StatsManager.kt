@@ -86,6 +86,7 @@ class StatsManager(private val plugin: PluginManager) : Listener {
             it.addDeath(victimId)
             it.setStreak(victimId, 0L)
         }
+        plugin.periodicStats.onDeath(victimId)
 
         val killer = victim.killer?.takeIf { it.uniqueId != victimId } ?: return
         val killerId = killer.uniqueId
@@ -104,6 +105,7 @@ class StatsManager(private val plugin: PluginManager) : Listener {
             it.setStreak(killerId, streak)
             best?.let { value -> it.setBestStreak(killerId, value) }
         }
+        plugin.periodicStats.onKill(killerId)
         rewardStreak(killer, streak)
     }
 
@@ -140,6 +142,10 @@ class StatsManager(private val plugin: PluginManager) : Listener {
     }
 
     companion object {
-        val NAMES = listOf("xp", "kills", "deaths", "streak")
+        val NAMES = listOf(
+            "xp", "kills", "deaths", "streak",
+            "daily", "daily-kills", "daily-xp", "daily-streak",
+            "monthly-kills", "monthly-xp"
+        )
     }
 }

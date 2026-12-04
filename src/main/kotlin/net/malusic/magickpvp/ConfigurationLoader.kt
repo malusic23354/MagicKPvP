@@ -65,6 +65,30 @@ data class StatsSettings(
     val refreshSeconds: Int = 60
 )
 
+data class ScoreWeights(
+    val kills: Double = 10.0,
+    val xp: Double = 1.0,
+    val streak: Double = 5.0
+)
+
+data class DailyRewardSettings(
+    val position: Int,
+    val commands: List<String> = emptyList(),
+    val broadcast: String = ""
+)
+
+data class DailyStatsSettings(
+    val enabled: Boolean = true,
+    val checkSeconds: Int = 60,
+    val weights: ScoreWeights = ScoreWeights(),
+    val rewards: Map<Int, DailyRewardSettings> = emptyMap()
+)
+
+data class MonthlyStatsSettings(
+    val enabled: Boolean = true,
+    val checkSeconds: Int = 60
+)
+
 enum class StatsIcon(val key: String, val defaultMaterial: Material) {
     XP("xp", Material.EXPERIENCE_BOTTLE),
     KILLS("kills", Material.IRON_SWORD),
@@ -97,6 +121,85 @@ data class NonKitItemSettings(
 data class KitUsageSettings(
     val enabled: Boolean = true,
     val pageSize: Int = 10
+)
+
+data class TalismanButtonSettings(
+    val slot: Int,
+    val material: Material,
+    val nexoId: String?,
+    val name: String,
+    val lore: List<String>,
+    val glow: Boolean = false
+)
+
+data class TalismanGuiSettings(
+    val title: String = "<dark_gray>Talisman Upgrades",
+    val size: Int = 27,
+    val filler: Material? = Material.BLACK_STAINED_GLASS_PANE,
+    val effect: TalismanButtonSettings = TalismanButtonSettings(
+        slot = 10,
+        material = Material.EXPERIENCE_BOTTLE,
+        nexoId = null,
+        name = "<green>Effect Level",
+        lore = listOf(
+            "<gray>Level: <white>{level}<gray>/<white>{max_level}",
+            "<gray>Effect: <white>{effect}",
+            "<gray>Cost: <gold>{cost}",
+            "{status}"
+        )
+    ),
+    val cooldown: TalismanButtonSettings = TalismanButtonSettings(
+        slot = 12,
+        material = Material.CLOCK,
+        nexoId = null,
+        name = "<aqua>Cooldown",
+        lore = listOf(
+            "<gray>Current: <white>{cooldown}",
+            "<gray>Next: <white>{next_cooldown}",
+            "<gray>Cost: <gold>{cost}",
+            "{status}"
+        )
+    ),
+    val duration: TalismanButtonSettings = TalismanButtonSettings(
+        slot = 14,
+        material = Material.SUGAR,
+        nexoId = null,
+        name = "<gold>Duration",
+        lore = listOf(
+            "<gray>Current: <white>{duration}",
+            "<gray>Next: <white>{next_duration}",
+            "<gray>Cost: <gold>{cost}",
+            "{status}"
+        )
+    ),
+    val info: TalismanButtonSettings = TalismanButtonSettings(
+        slot = 13,
+        material = Material.PAPER,
+        nexoId = null,
+        name = "<red>{talisman}",
+        lore = listOf(
+            "<gray>Effect: <white>{effect}",
+            "<gray>Level: <white>{level}<gray>/<white>{max_level}",
+            "<gray>Cooldown: <white>{cooldown}",
+            "<gray>Duration: <white>{duration}",
+            "{status}"
+        )
+    ),
+    val close: TalismanButtonSettings = TalismanButtonSettings(
+        slot = 22,
+        material = Material.BARRIER,
+        nexoId = null,
+        name = "<red>Close",
+        lore = emptyList()
+    )
+)
+
+data class TalismanSettings(
+    val enabled: Boolean = true,
+    val slot: Int = -1,
+    val blockInSpawn: Boolean = true,
+    val spawnRadius: Double = 16.0,
+    val gui: TalismanGuiSettings = TalismanGuiSettings()
 )
 
 data class StreakReward(
@@ -172,6 +275,10 @@ class ConfigurationLoader(private val plugin: PluginManager) {
         private set
     var statsSettings: StatsSettings = StatsSettings()
         private set
+    var dailyStats: DailyStatsSettings = DailyStatsSettings()
+        private set
+    var monthlyStats: MonthlyStatsSettings = MonthlyStatsSettings()
+        private set
     var statsIcons: Map<StatsIcon, StatsIconSettings> = defaultStatsIcons()
         private set
     var cooldownDisplay: CooldownDisplaySettings = CooldownDisplaySettings()
@@ -191,6 +298,8 @@ class ConfigurationLoader(private val plugin: PluginManager) {
     var combatLog: CombatLogSettings = CombatLogSettings()
         private set
     var sellConfirm: SellConfirmSettings = SellConfirmSettings()
+        private set
+    var talismans: TalismanSettings = TalismanSettings()
         private set
 
     fun load() {
@@ -309,6 +418,29 @@ class ConfigurationLoader(private val plugin: PluginManager) {
             refreshSeconds = cfg.getInt("stats.leaderboard-refresh-seconds", 60).coerceIn(5, 3600)
         )
 
+        val dailyDefaults = DailyStatsSettings()
+        dailyStats = DailyStatsSettings(
+            enabled = cfg.getBoolean("daily-stats.enabled", dailyDefaults.enabled),
+            checkSeconds = cfg.getInt("daily-stats.reset-check-seconds", dailyDefaults.checkSeconds)
+                .coerceIn(5, 3600),
+            weights = ScoreWeights(
+                kills = cfg.getDouble("daily-stats.score.kills", dailyDefaults.weights.kills)
+                    .coerceAtLeast(0.0),
+                xp = cfg.getDouble("daily-stats.score.xp", dailyDefaults.weights.xp)
+                    .coerceAtLeast(0.0),
+                streak = cfg.getDouble("daily-stats.score.streak", dailyDefaults.weights.streak)
+                    .coerceAtLeast(0.0)
+            ),
+            rewards = parseDailyRewards(cfg)
+        )
+
+        val monthlyDefaults = MonthlyStatsSettings()
+        monthlyStats = MonthlyStatsSettings(
+            enabled = cfg.getBoolean("monthly-stats.enabled", monthlyDefaults.enabled),
+            checkSeconds = cfg.getInt("monthly-stats.reset-check-seconds", monthlyDefaults.checkSeconds)
+                .coerceIn(5, 3600)
+        )
+
         statsIcons = StatsIcon.entries.associateWith { icon ->
             val path = "stats.items.${icon.key}"
             StatsIconSettings(
@@ -395,6 +527,75 @@ class ConfigurationLoader(private val plugin: PluginManager) {
         )
 
         sellConfirm = SellConfirmSettings.from(cfg)
+        talismans = parseTalismanSettings(cfg)
+    }
+
+    private fun parseTalismanSettings(cfg: YamlConfiguration): TalismanSettings {
+        val defaults = TalismanSettings()
+        val rawSize = cfg.getInt("talismans.upgrade-gui.size", defaults.gui.size)
+        val size = if (rawSize in 9..54 && rawSize % 9 == 0) rawSize else {
+            plugin.componentLogger.warn("talismans.upgrade-gui.size must be a multiple of 9 between 9 and 54, using 27.")
+            27
+        }
+        return TalismanSettings(
+            enabled = cfg.getBoolean("talismans.enabled", defaults.enabled),
+            slot = cfg.getInt("talismans.slot", defaults.slot).coerceIn(-1, 35),
+            blockInSpawn = cfg.getBoolean("talismans.block-in-spawn", defaults.blockInSpawn),
+            spawnRadius = cfg.getDouble("talismans.spawn-radius", defaults.spawnRadius).coerceAtLeast(0.0),
+            gui = TalismanGuiSettings(
+                title = cfg.getString("talismans.upgrade-gui.title") ?: defaults.gui.title,
+                size = size,
+                filler = if (cfg.contains("talismans.upgrade-gui.filler")) {
+                    cfg.getString("talismans.upgrade-gui.filler")
+                        ?.let { Material.matchMaterial(it) }
+                        ?.takeIf { it.isItem && !it.isAir }
+                } else {
+                    defaults.gui.filler
+                },
+                effect = talismanButton(cfg, "talismans.upgrade-gui.effect", defaults.gui.effect, size),
+                cooldown = talismanButton(cfg, "talismans.upgrade-gui.cooldown", defaults.gui.cooldown, size),
+                duration = talismanButton(cfg, "talismans.upgrade-gui.duration", defaults.gui.duration, size),
+                info = talismanButton(cfg, "talismans.upgrade-gui.info", defaults.gui.info, size),
+                close = talismanButton(cfg, "talismans.upgrade-gui.close", defaults.gui.close, size)
+            )
+        )
+    }
+
+    private fun talismanButton(
+        cfg: YamlConfiguration,
+        path: String,
+        defaults: TalismanButtonSettings,
+        size: Int
+    ): TalismanButtonSettings {
+        val slot = cfg.getInt("$path.slot", defaults.slot)
+        return TalismanButtonSettings(
+            slot = if (slot in 0 until size) slot else defaults.slot.coerceIn(0, size - 1),
+            material = cfg.getString("$path.material")
+                ?.let { Material.matchMaterial(it) }
+                ?.takeIf { it.isItem && !it.isAir } ?: defaults.material,
+            nexoId = cfg.getString("$path.nexo")?.trim()?.takeIf { it.isNotEmpty() },
+            name = cfg.getString("$path.name") ?: defaults.name,
+            lore = if (cfg.isList("$path.lore")) cfg.getStringList("$path.lore") else defaults.lore,
+            glow = cfg.getBoolean("$path.glow", defaults.glow)
+        )
+    }
+
+    private fun parseDailyRewards(cfg: YamlConfiguration): Map<Int, DailyRewardSettings> {
+        val section = cfg.getConfigurationSection("daily-stats.rewards") ?: return emptyMap()
+        val rewards = LinkedHashMap<Int, DailyRewardSettings>()
+        for (key in section.getKeys(false)) {
+            val position = key.toIntOrNull()
+            if (position == null || position !in 1..3) {
+                plugin.componentLogger.warn("daily-stats.rewards.$key must be 1, 2 or 3, ignoring it.")
+                continue
+            }
+            rewards[position] = DailyRewardSettings(
+                position = position,
+                commands = section.getStringList("$key.commands"),
+                broadcast = section.getString("$key.broadcast").orEmpty()
+            )
+        }
+        return rewards
     }
 
     private fun defaultStatsIcons(): Map<StatsIcon, StatsIconSettings> =

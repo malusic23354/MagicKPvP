@@ -170,6 +170,9 @@ class ItemLoader(private val plugin: PluginManager) {
         for (definition in plugin.advancementLoader.all) {
             reportMissingNexo(definition.id, definition.nexoIcon, definition.icon)
         }
+        for (talisman in plugin.talismans.all) {
+            reportMissingNexo("talisman:${talisman.id}", talisman.nexoId, talisman.material)
+        }
     }
 
     private fun reportMissingNexo(owner: String, nexoId: String?, fallback: Material) {

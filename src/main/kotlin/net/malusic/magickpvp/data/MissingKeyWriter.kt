@@ -1,10 +1,7 @@
 package net.malusic.magickpvp
 
-import org.bukkit.configuration.ConfigurationSection
-import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
-import java.io.InputStreamReader
 
 object MissingKeyWriter {
 
@@ -16,25 +13,30 @@ object MissingKeyWriter {
             plugin.saveResource(fileName, false)
             return
         }
-        val stream = plugin.getResource(fileName) ?: return
-        val defaults = stream.use {
-            YamlConfiguration.loadConfiguration(InputStreamReader(it, Charsets.UTF_8))
-        }
+        val rawDefaults = plugin.getResource(fileName)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            ?: return
         val text = file.readText(Charsets.UTF_8)
         val existing = text.lineSequence()
             .mapNotNull { topLevelKey.find(it)?.groupValues?.get(1)?.trim() }
             .toSet()
-        val out = StringBuilder()
-        for (key in defaults.getKeys(false)) {
-            if (key in existing) continue
-            val value = defaults.get(key)
-            if (value is ConfigurationSection) {
-                out.append(key).append(":\n")
-            } else {
-                val tmp = YamlConfiguration()
-                tmp.set(key, value)
-                out.append(tmp.saveToString())
+
+        val blocks = LinkedHashMap<String, StringBuilder>()
+        var block: StringBuilder? = null
+        for (line in rawDefaults.lineSequence()) {
+            val key = topLevelKey.find(line)?.groupValues?.get(1)?.trim()
+            if (key != null) {
+                val created = StringBuilder()
+                block = created
+                blocks[key] = created
             }
+            val current = block
+            current?.append(line)?.append('\n')
+        }
+
+        val out = StringBuilder()
+        for ((key, value) in blocks) {
+            if (key in existing) continue
+            out.append(value)
         }
         if (out.isEmpty()) return
         val prefix = if (text.isNotEmpty() && !text.endsWith("\n")) "\n" else ""

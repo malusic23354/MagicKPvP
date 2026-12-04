@@ -23,6 +23,7 @@ class ExperienceManager(private val plugin: PluginManager) : Listener {
 
     fun add(player: Player, amount: Long) {
         if (amount == 0L) return
+        if (amount > 0L) plugin.periodicStats.onXp(player.uniqueId, amount)
         update(player, get(player.uniqueId) + amount, amount)
     }
 

@@ -8,7 +8,7 @@
 [![Discord](https://img.shields.io/badge/Discord-Join_the_community-5865F2?logo=discord&logoColor=white)](https://discord.gg/mmyqGbKRqQ)
 [![Modrinth](https://img.shields.io/badge/Modrinth-Download-00AF5C?logo=modrinth&logoColor=white)](https://modrinth.com/plugin/magickpvp/)
 
-[![Version](https://img.shields.io/badge/version-1.2.4-2ea44f)](https://modrinth.com/plugin/magickpvp/versions)
+[![Version](https://img.shields.io/badge/version-1.2.6-2ea44f)](https://modrinth.com/plugin/magickpvp/versions)
 [![Paper](https://img.shields.io/badge/Paper-1.21.8-222222)](https://papermc.io/)
 [![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)](https://adoptium.net/)
 
@@ -36,6 +36,7 @@ MagicKPvP turns a Paper server into a kit PvP arena. Kits are plain YAML: every 
 - Coin and XP rewards for kills and damage contribution, plus configurable kill-streak rewards.
 - XP ranks synced to LuckPerms groups, with rank-up broadcasts.
 - Kills, deaths, K/D, current and best streaks, cached leaderboards and custom advancements with rewards.
+- Daily and monthly kills/XP tracking, a weighted daily score and configurable top-three reward commands that run when those players are online after a reset.
 
 **Menus and items**
 
@@ -99,7 +100,7 @@ The main command is `/magickpvp`, with `/mkp` as an alias. `/spawn` is a shortcu
 | `/magickpvp xp` | Show your XP and rank progress | `magickpvp.xp` |
 | `/magickpvp xp <add\|remove\|set> <player> <amount>` | Change a player's XP | `magickpvp.xp.admin` |
 | `/magickpvp stats [player]` | Show your stats or another player's | `magickpvp.stats` |
-| `/magickpvp top [xp\|kills\|deaths\|streak]` | Show a leaderboard | `magickpvp.top` |
+| `/magickpvp top [xp\|kills\|deaths\|streak\|daily\|daily-kills\|daily-xp\|daily-streak\|monthly-kills\|monthly-xp]` | Show a leaderboard | `magickpvp.top` |
 | `/magickpvp kitusage [page]` | Show how often each kit was purchased | `magickpvp.kitusage` |
 | `/magickpvp advancements` | Open the advancements menu | `magickpvp.advancements` |
 | `/magickpvp spawn` or `/spawn` | Teleport to spawn and reset your kit | `magickpvp.spawn` |
@@ -182,7 +183,7 @@ The shipped `items.yml` defines seven ready-to-play kits covering every ability 
 
 | File | Contents |
 | --- | --- |
-| `config.yml` | Menu, arena mode, spawn, storage, rewards, ranks, combat, cooldowns, item protection and the sell confirmation screen |
+| `config.yml` | Menu, arena mode, spawn, storage, rewards, ranks, combat, daily/monthly stats, cooldowns, item protection and the sell confirmation screen |
 | `items.yml` | Kits, items and abilities; each top-level key is a kit ID |
 | `arena.yml` | Arena teleport spots |
 | `advancements.yml` | Advancements and their rewards |
